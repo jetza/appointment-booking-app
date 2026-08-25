@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Appointment, RecurringRule, RecurringOccurrence } from "@/types";
-import { generateOccurrencesForMonth } from "@/lib/recurring";
+import type { Appointment } from "@/types";
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_NAMES = [
@@ -20,16 +19,11 @@ const MONTH_NAMES = [
   "December",
 ];
 
-type DayItem =
-  | { kind: "appointment"; data: Appointment }
-  | { kind: "occurrence"; data: RecurringOccurrence };
-
 interface Props {
   appointments: Appointment[];
-  recurringRules: RecurringRule[];
 }
 
-export default function CalendarView({ appointments, recurringRules }: Props) {
+export default function CalendarView({ appointments }: Props) {
   const today = new Date();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
@@ -51,19 +45,11 @@ export default function CalendarView({ appointments, recurringRules }: Props) {
   const firstDay = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-  const byDay: Record<number, DayItem[]> = {};
-
+  const appointmentsByDay: Record<number, Appointment[]> = {};
   for (const a of appointments) {
     const d = new Date(a.startsAt);
     if (d.getFullYear() === year && d.getMonth() === month) {
-      (byDay[d.getDate()] ??= []).push({ kind: "appointment", data: a });
-    }
-  }
-
-  for (const rule of recurringRules) {
-    for (const occ of generateOccurrencesForMonth(rule, year, month)) {
-      const day = new Date(occ.startsAt).getDate();
-      (byDay[day] ??= []).push({ kind: "occurrence", data: occ });
+      (appointmentsByDay[d.getDate()] ??= []).push(a);
     }
   }
 
@@ -108,7 +94,7 @@ export default function CalendarView({ appointments, recurringRules }: Props) {
             day === today.getDate() &&
             month === today.getMonth() &&
             year === today.getFullYear();
-          const dayItems = day ? (byDay[day] ?? []) : [];
+          const dayAppts = day ? (appointmentsByDay[day] ?? []) : [];
 
           return (
             <div
@@ -128,24 +114,20 @@ export default function CalendarView({ appointments, recurringRules }: Props) {
                   >
                     {day}
                   </span>
-                  {dayItems.length > 0 && (
+                  {dayAppts.length > 0 && (
                     <div className="mt-1 space-y-0.5">
-                      {dayItems.slice(0, 2).map((item) => (
+                      {dayAppts.slice(0, 2).map((a) => (
                         <div
-                          key={item.data.id}
-                          title={`${item.data.title} – ${item.data.customer}`}
-                          className={`truncate rounded px-1 text-left text-xs ${
-                            item.kind === "occurrence"
-                              ? "bg-violet-100 text-violet-700"
-                              : "bg-indigo-100 text-indigo-700"
-                          }`}
+                          key={a.id}
+                          title={`${a.title} – ${a.customer}`}
+                          className="truncate rounded bg-indigo-100 px-1 text-left text-xs text-indigo-700"
                         >
-                          {item.data.title}
+                          {a.title}
                         </div>
                       ))}
-                      {dayItems.length > 2 && (
+                      {dayAppts.length > 2 && (
                         <div className="text-xs text-slate-400">
-                          +{dayItems.length - 2} more
+                          +{dayAppts.length - 2} more
                         </div>
                       )}
                     </div>
@@ -155,17 +137,6 @@ export default function CalendarView({ appointments, recurringRules }: Props) {
             </div>
           );
         })}
-      </div>
-
-      <div className="mt-3 flex gap-4 text-xs text-slate-500">
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded bg-indigo-400" />
-          One-time
-        </span>
-        <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded bg-violet-400" />
-          Recurring
-        </span>
       </div>
     </div>
   );
