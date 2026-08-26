@@ -13,12 +13,13 @@ datasource db {
 }
 
 model User {
-  id           String        @id @default(cuid())
-  email        String        @unique
-  passwordHash String
-  name         String
-  appointments Appointment[]
-  createdAt    DateTime      @default(now())
+  id             String          @id @default(cuid())
+  email          String          @unique
+  passwordHash   String
+  name           String
+  appointments   Appointment[]
+  recurringRules RecurringRule[]
+  createdAt      DateTime        @default(now())
 
   @@index([email])
 }
@@ -36,4 +37,23 @@ model Appointment {
 
   @@index([userId])
   @@index([userId, startsAt])
+}
+
+model RecurringRule {
+  id              String   @id @default(cuid())
+  userId          String
+  title           String
+  customer        String
+  description     String?
+  dayOfWeek       Int
+  startTime       String
+  endTime         String
+  firstOccurrence DateTime
+  lastOccurrence  DateTime
+  cancelledDates  String[]
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, firstOccurrence])
 }

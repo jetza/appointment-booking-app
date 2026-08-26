@@ -3,7 +3,7 @@ export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function validateTimeRange(
   startTime: string,
-  endTime: string
+  endTime: string,
 ): string | null {
   if (!TIME_RE.test(startTime) || !TIME_RE.test(endTime))
     return "Invalid time format";
