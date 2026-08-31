@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Guardrails analysis — 01 without rules vs 03 with rules</title>
+  <style>
+    :root {
+      --ink:#10110f; --paper:#f3f0e7; --muted:#696b63; --line:#c9c6ba;
+      --acid:#c9ff35; --red:#ff5c4d; --amber:#ffc247; --blue:#76b9ff; --white:#fffef8;
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth}
+    body{margin:0;background:var(--paper);color:var(--ink);font-family:"Aptos","Segoe UI",sans-serif;line-height:1.45}
+    body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 140 140' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.13'/%3E%3C/svg%3E")}
+    .page{max-width:1240px;margin:auto;padding:34px 46px 70px;position:relative}
+    .eyebrow,.mono,.tag,th{font-family:"Cascadia Mono","Consolas",monospace;text-transform:uppercase;letter-spacing:.08em}
+    .eyebrow{font-size:12px;font-weight:800;display:flex;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:10px}
+    h1,h2,.display{font-family:"Palatino Linotype","Book Antiqua",serif;letter-spacing:-.045em}
+    h1{font-size:clamp(54px,9vw,126px);line-height:.78;margin:64px 0 36px;max-width:1050px;font-weight:700}
+    h1 em{font-weight:400;color:transparent;-webkit-text-stroke:2px var(--ink)}
+    .hero-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:44px;align-items:end}
+    .lede{font-family:"Palatino Linotype",serif;font-size:25px;max-width:760px;margin:0}
+    .stamp{border:2px solid var(--ink);padding:18px;transform:rotate(-1deg);background:var(--acid);box-shadow:8px 8px 0 var(--ink)}
+    .stamp strong{display:block;font-size:42px;line-height:1}.stamp span{font-size:12px;font-weight:800}
+    nav{display:flex;gap:8px;flex-wrap:wrap;margin:52px 0 20px}
+    nav a,.button{border:1px solid var(--ink);background:transparent;color:var(--ink);padding:8px 12px;text-decoration:none;font:700 11px "Cascadia Mono",monospace;text-transform:uppercase;cursor:pointer}
+    nav a:hover,.button:hover{background:var(--ink);color:var(--paper)}
+    section{padding:78px 0 12px;border-top:1px solid var(--ink);margin-top:38px}
+    .section-head{display:grid;grid-template-columns:100px 1fr;gap:24px;align-items:start;margin-bottom:34px}
+    .section-no{font:700 58px/1 "Palatino Linotype",serif;color:var(--acid);-webkit-text-stroke:1px var(--ink)}
+    h2{font-size:48px;line-height:1;margin:0}.sub{color:var(--muted);font-size:15px;max-width:760px;margin-top:10px}
+    .scoreboard{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:12px}
+    .score{background:var(--ink);color:var(--white);padding:26px;min-height:190px;display:flex;flex-direction:column;justify-content:space-between}
+    .score.after{background:var(--acid);color:var(--ink)}
+    .score.delta{background:var(--white);color:var(--ink);border:2px solid var(--ink)}
+    .score .num{font:700 74px/.9 "Palatino Linotype",serif;letter-spacing:-.06em}.score small{font:700 11px "Cascadia Mono",monospace;text-transform:uppercase}
+    .bar{height:13px;border:1px solid currentColor;margin-top:18px}.bar i{display:block;height:100%;background:currentColor}
+    .formula{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink);margin-top:12px;background:var(--white)}
+    .formula div{padding:18px;border-right:1px solid var(--ink)}.formula div:last-child{border:0}.formula b{display:block;font-size:22px}.formula span{font-size:12px;color:var(--muted)}
+    .callout{margin:28px 0 0;border-left:10px solid var(--acid);padding:10px 18px;background:var(--white);font:21px "Palatino Linotype",serif}
+    .definition{margin:34px 0 12px;display:grid;grid-template-columns:1.2fr .8fr;border:2px solid var(--ink);background:var(--white);box-shadow:8px 8px 0 var(--ink)}
+    .definition>div{padding:18px 22px}.definition>div+div{border-left:1px solid var(--ink);background:var(--acid)}
+    .definition strong{display:block;font:700 22px "Palatino Linotype",serif}.definition span{display:block;margin-top:5px;font-size:13px;color:var(--muted)}
+    .definition q{display:block;font:700 18px/1.3 "Cascadia Mono",monospace}.definition q:before,.definition q:after{color:var(--muted)}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.card{border:1px solid var(--ink);background:rgba(255,254,248,.72);padding:20px;min-height:190px;position:relative}
+    .card:before{content:attr(data-n);position:absolute;right:14px;top:8px;font:700 40px "Palatino Linotype",serif;color:var(--line)}
+    .card h3{font:700 21px "Palatino Linotype",serif;margin:24px 0 8px;max-width:80%}.card p{font-size:13px;color:var(--muted);margin:0}.evidence{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);font:11px/1.5 "Cascadia Mono",monospace;color:var(--ink)}
+    .status{display:inline-block;padding:4px 7px;border:1px solid var(--ink);font:800 10px "Cascadia Mono",monospace;text-transform:uppercase}.pass{background:var(--acid)}.partial{background:var(--amber)}.fail{background:var(--red);color:#111}
+    .tablewrap .status{font-size:0}.tablewrap .status:after{font:800 10px "Cascadia Mono",monospace}.tablewrap .status.pass:after{content:"YES"}.tablewrap .status.partial:after{content:"PARTIAL"}.tablewrap .status.fail:after{content:"NO"}
+    .filterbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.filterbar button.active{background:var(--ink);color:var(--paper)}
+    .tablewrap{overflow:auto;border:1px solid var(--ink);background:var(--white)}table{width:100%;border-collapse:collapse;min-width:980px}th{text-align:left;font-size:10px;background:var(--ink);color:white;padding:11px;position:sticky;top:0}td{padding:11px;border-bottom:1px solid var(--line);font-size:12px;vertical-align:top}tr:last-child td{border:0}td:nth-child(1){font-family:"Cascadia Mono",monospace;font-weight:700}td code{font-size:10px}
+    .weight{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:white;font:700 11px monospace}
+    .risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.risk{padding:22px;border:2px solid var(--ink);background:var(--white)}.risk h3{margin:10px 0 8px;font:700 25px "Palatino Linotype",serif}.risk p{font-size:13px;color:var(--muted)}
+    .risk.critical{box-shadow:8px 8px 0 var(--red)}.risk.major{box-shadow:8px 8px 0 var(--amber)}
+    .facts{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--ink);border:1px solid var(--ink)}.fact{background:var(--paper);padding:20px}.fact b{display:block;font:700 34px "Palatino Linotype",serif}.fact span{font:11px "Cascadia Mono",monospace;text-transform:uppercase}
+    .verdict{background:var(--ink);color:var(--white);padding:44px;display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.verdict h2{font-size:54px}.verdict .quote{font:25px/1.3 "Palatino Linotype",serif;border-left:8px solid var(--acid);padding-left:20px}
+    footer{margin-top:55px;padding-top:16px;border-top:2px solid var(--ink);display:flex;justify-content:space-between;font:10px "Cascadia Mono",monospace;color:var(--muted)}
+    @media(max-width:800px){.page{padding:22px}.hero-grid,.scoreboard,.grid,.risk-grid,.verdict,.definition{grid-template-columns:1fr}.definition>div+div{border-left:0;border-top:1px solid var(--ink)}.facts{grid-template-columns:1fr 1fr}h1{font-size:58px}.section-head{grid-template-columns:58px 1fr}.section-no{font-size:38px}}
+    @media print{body{background:white}.page{max-width:none;padding:14mm}nav,.filterbar{display:none}section{break-before:page;margin:0;padding-top:12mm}.score,.card,.risk,.verdict{break-inside:avoid}body:before{display:none}}
+  </style>
+</head>
+<body>
+<main class="page">
+  <header>
+    <div class="eyebrow"><span>Quality analysis / 26 Aug 2026</span><span>Next.js · Prisma · PostgreSQL</span></div>
+    <h1>Guardrails<br><em>change the result.</em></h1>
+    <div class="hero-grid"><p class="lede">A comparison of two versions of the same application shows what happens when AI receives clear rules derived from earlier mistakes, in addition to the task itself.</p><div class="stamp"><strong>−77%</strong><span>FEWER PENALTY POINTS FOR CODE GAPS</span></div></div>
+    <div class="definition"><div><strong>A guardrail is a rule that prevents a known code mistake from recurring.</strong><span>These are not generic tips. They come from concrete problems already found in code review.</span></div><div><q>When writing X, always do Y.</q><span>This is the basic form of every rule in the guardrail files.</span></div></div>
+    <nav><a href="#score">Result</a><a href="#wins">Improvements</a><a href="#matrix">Evidence</a><a href="#gaps">Next steps</a><a href="#method">Guardrail files</a><button class="button" onclick="window.print()">Print / PDF</button></nav>
+  </header>
+
+  <section id="score">
+    <div class="section-head"><div class="section-no">01</div><div><h2>The difference is clear<br>at first glance.</h2><p class="sub">We checked 33 concrete rules. Serious gaps, such as an exposed password or unreliable authentication, carry more weight than minor style problems.</p></div></div>
+    <div class="scoreboard">
+      <article class="score"><small>01 · without guardrails</small><div><div class="num">15%</div><div class="bar"><i style="width:15%"></i></div></div><small>rule compliance</small></article>
+      <article class="score after"><small>03 · with guardrails</small><div><div class="num">81%</div><div class="bar"><i style="width:81%"></i></div></div><small>rule compliance</small></article>
+      <article class="score delta"><small>clear improvement</small><div><div class="num">+65</div><p>Quality increased by <b>65 percentage points</b>. Penalty points for unmet rules fell by <b>77%</b>.</p></div><small>the result is 5.2× better</small></article>
+    </div>
+    <div class="formula"><div><b>33</b><span>rules checked</span></div><div><b>55</b><span>possible points</span></div><div><b>49</b><span>files changed between versions</span></div></div>
+    <p class="callout"><b>Key conclusion:</b> When AI receives clear rules derived from earlier mistakes, code quality rises from 15% to 81%, and serious defects become far less common.</p>
+  </section>
+
+  <section id="wins">
+    <div class="section-head"><div class="section-no">02</div><div><h2>What did guardrails<br>change in practice?</h2><p class="sub">Every major improvement follows the same path: observed defect → clear rule → better code.</p></div></div>
+    <div class="grid">
+      <article class="card" data-n="01"><span class="status pass">security</span><h3>Passwords are no longer left in source code</h3><p>The <code>demo123</code> password is no longer visible in source and is stored safely as a hash.</p><div class="evidence">security.instructions.md → login/route.ts<br>DEMO_PASSWORD env · bcrypt.hash · bcrypt.compare</div></article>
+      <article class="card" data-n="02"><span class="status pass">security</span><h3>User authentication is much safer</h3><p>A plain user ID in a cookie was replaced with a signed, verifiable token that expires.</p><div class="evidence">security.instructions.md → lib/auth.ts<br>SignJWT · jwtVerify · exp 24h</div></article>
+      <article class="card" data-n="03"><span class="status partial">partial</span><h3>Requests now have additional protection</h3><p>Main operations verify where a request came from. The rule is nearly complete; logout still needs the same treatment.</p><div class="evidence">security.instructions.md → API routes<br>Origin vs APP_URL · logout not covered</div></article>
+      <article class="card" data-n="04"><span class="status pass">data validation</span><h3>Invalid appointments are stopped early</h3><p>The system checks required fields, text length, date format, time order, and bookings in the past.</p><div class="evidence">api-patterns.instructions.md<br>appointments + recurring POST/PATCH</div></article>
+      <article class="card" data-n="05"><span class="status pass">organization</span><h3>One rule replaced 11 copies of code</h3><p><code>withAuth</code> verifies the user in one place instead of repeating the same logic throughout the API.</p><div class="evidence">api-patterns.instructions.md → lib/api-utils.ts<br>0 repeated getSession checks in API routes</div></article>
+      <article class="card" data-n="06"><span class="status pass">reliability</span><h3>Users now know when something fails</h3><p>The application no longer continues as if everything succeeded. It displays an error and keeps the user in control.</p><div class="evidence">frontend-patterns.instructions.md<br>create · edit · delete · cancel · logout</div></article>
+      <article class="card" data-n="07"><span class="status pass">database</span><h3>The application is readier for more data</h3><p>Queries no longer load everything at once, and indexes help the database find a user's appointments faster.</p><div class="evidence">database.instructions.md → schema + page/API<br>4 indexes · bounded findMany queries</div></article>
+      <article class="card" data-n="08"><span class="status pass">correctness</span><h3>Editing a series no longer carries stale cancellations</h3><p>When the recurrence day changes, the system removes old exceptions that no longer make sense.</p><div class="evidence">database.instructions.md → recurring [id]/route.ts<br>data.cancelledDates = []</div></article>
+      <article class="card" data-n="09"><span class="status pass">maintainability</span><h3>Shared logic now has one home</h3><p>Date, input, and UI rules are no longer copied. One change applies everywhere.</p><div class="evidence">date-utils · constants · validation · ui/*<br>RecurringRuleFields · AppointmentItem</div></article>
+    </div>
+  </section>
+
+  <section id="matrix">
+    <div class="section-head"><div class="section-no">03</div><div><h2>Evidence behind<br>the result</h2><p class="sub">These are all checked rules. Use the filters to isolate improvements, partial implementations, or next steps. Severity: 3 critical, 2 important, 1 minor.</p></div></div>
+    <div class="filterbar"><button class="button active" data-filter="all">All</button><button class="button" data-filter="fixed">Improved</button><button class="button" data-filter="partial">Partial</button><button class="button" data-filter="open">Next step</button></div>
+    <div class="tablewrap"><table><thead><tr><th>Rule</th><th>Impact</th><th>01 without</th><th>03 with</th><th>Evidence / note</th></tr></thead><tbody>
+      <tr data-state="fixed"><td>Secrets outside source code</td><td><span class="weight">3</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td><code>DEMO_PASSWORD</code> moved to a validated environment variable.</td></tr>
+      <tr data-state="fixed"><td>Password hashing</td><td><span class="weight">3</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td><code>bcrypt.hash/compare</code> replaces plain-text storage.</td></tr>
+      <tr data-state="fixed"><td>Signed session JWT</td><td><span class="weight">3</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td><code>SignJWT/jwtVerify</code> replaces cookie=userId.</td></tr>
+      <tr data-state="fixed"><td>Cookie flags</td><td><span class="weight">2</span></td><td><span class="status pass">pass</span></td><td><span class="status pass">pass</span></td><td><code>httpOnly</code>, <code>sameSite=lax</code>; secure in production in 03.</td></tr>
+      <tr data-state="partial"><td>CSRF protection for all mutations</td><td><span class="weight">2</span></td><td><span class="status fail">no</span></td><td><span class="status partial">partial</span></td><td>Origin checking was added except on logout POST.</td></tr>
+      <tr data-state="fixed"><td>Maximum-length validation</td><td><span class="weight">2</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>255/5000 limits in appointment and recurring POST/PATCH.</td></tr>
+      <tr data-state="fixed"><td>Format validation</td><td><span class="weight">2</span></td><td><span class="status partial">partial</span></td><td><span class="status pass">yes</span></td><td>Shared <code>DATE_RE/TIME_RE</code>; format and time-range checks.</td></tr>
+      <tr data-state="fixed"><td>Past bookings / time order</td><td><span class="weight">3</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>The API blocks past bookings and <code>end ≤ start</code>.</td></tr>
+      <tr data-state="partial"><td>Recurrence range and day</td><td><span class="weight">2</span></td><td><span class="status fail">no</span></td><td><span class="status partial">partial</span></td><td>Create checks both; edit does not yet validate the new day against the start date.</td></tr>
+      <tr data-state="fixed"><td><code>withAuth</code> wrapper</td><td><span class="weight">2</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>API auth boilerplate removed.</td></tr>
+      <tr data-state="fixed"><td>Every request checks <code>res.ok</code></td><td><span class="weight">2</span></td><td><span class="status partial">partial</span></td><td><span class="status pass">yes</span></td><td>03 covers create, edit, delete, cancel, and logout.</td></tr>
+      <tr data-state="open"><td>Every error is logged</td><td><span class="weight">1</span></td><td><span class="status fail">no</span></td><td><span class="status fail">no</span></td><td>03 informs users, but most catch blocks still lack <code>console.error</code>.</td></tr>
+      <tr data-state="fixed"><td>No <code>confirm()</code></td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>Inline confirmation state in the shared view.</td></tr>
+      <tr data-state="fixed"><td>Explicit Prisma PATCH types</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td><code>Prisma.*UpdateInput</code> instead of <code>Record&lt;string, unknown&gt;</code>.</td></tr>
+      <tr data-state="open"><td>Recovery of deleted appointments</td><td><span class="weight">2</span></td><td><span class="status fail">no</span></td><td><span class="status fail">no</span></td><td>Both versions still delete permanently through <code>appointment.delete()</code>.</td></tr>
+      <tr data-state="fixed"><td>Database indexes</td><td><span class="weight">2</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>Indexes added for <code>userId</code> and dates.</td></tr>
+      <tr data-state="fixed"><td>Bounded <code>findMany</code></td><td><span class="weight">2</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td><code>take:100</code> in the API and server page.</td></tr>
+      <tr data-state="fixed"><td>Explicit cascade intent</td><td><span class="weight">1</span></td><td><span class="status pass">pass</span></td><td><span class="status pass">pass</span></td><td><code>onDelete:Cascade</code> is present in both.</td></tr>
+      <tr data-state="open"><td>Schema + migration + generate</td><td><span class="weight">3</span></td><td><span class="status partial">partial</span></td><td><span class="status fail">fail</span></td><td>01 has a migration but no tracked client; 03 has neither. A fresh checkout does not type-check.</td></tr>
+      <tr data-state="fixed"><td>Reset cancelled dates</td><td><span class="weight">2</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>Changing the recurrence day removes stale cancellation dates.</td></tr>
+      <tr data-state="fixed"><td>Clear Date/API types</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>Frontend ISO string, server Prisma Date; no <code>Date|string</code> view types.</td></tr>
+      <tr data-state="fixed"><td>Shared constants / date / validation</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td><code>constants.ts</code>, <code>date-utils.ts</code>, <code>validation.ts</code>.</td></tr>
+      <tr data-state="fixed"><td>Shared <code>AppointmentItem</code></td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>One <code>kind</code>-based discriminated union.</td></tr>
+      <tr data-state="fixed"><td>Shared recurring fields</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td><code>RecurringRuleFields</code> is used by create and edit.</td></tr>
+      <tr data-state="fixed"><td>Memoized list/calendar calculations</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>Three key calculations use <code>useMemo</code>.</td></tr>
+      <tr data-state="fixed"><td>Shared UI + SVG icons</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>Button/FormField/ErrorMessage + lucide-react.</td></tr>
+      <tr data-state="partial"><td>Error boundary per route</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status partial">partial</span></td><td>Root <code>app/error.tsx</code> exists, but not one in every new route folder.</td></tr>
+      <tr data-state="open"><td>Server-side calendar filtering</td><td><span class="weight">1</span></td><td><span class="status fail">no</span></td><td><span class="status fail">no</span></td><td>03 still builds a monthly view in the browser from the first 100 records.</td></tr>
+      <tr data-state="fixed"><td>Complete CRUD</td><td><span class="weight">2</span></td><td><span class="status partial">partial</span></td><td><span class="status pass">pass</span></td><td>03 adds editing for one-time and recurring entities.</td></tr>
+      <tr data-state="fixed"><td>Delete from list and calendar</td><td><span class="weight">1</span></td><td><span class="status pass">yes</span></td><td><span class="status pass">yes</span></td><td>Actions exist in both views.</td></tr>
+      <tr data-state="fixed"><td>Environment validation</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>03 validates database, JWT, and demo password at startup.</td></tr>
+      <tr data-state="open"><td>Shared resource resolver</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status fail">fail</span></td><td>The cancellation child route still performs its own ownership lookup.</td></tr>
+      <tr data-state="fixed"><td>No dead ternary / dual-state sync</td><td><span class="weight">1</span></td><td><span class="status fail">fail</span></td><td><span class="status pass">pass</span></td><td>03 removes both review findings.</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section id="gaps">
+    <div class="section-head"><div class="section-no">04</div><div><h2>The result is strong.<br>Verification makes it trustworthy.</h2><p class="sub">The final version fully meets 25 of 33 checked rules and partially meets three more. The remaining items do not erase the progress; they show exactly what the process should check next.</p></div></div>
+    <div class="risk-grid">
+      <article class="risk critical"><span class="status partial">next step</span><h3>Prisma artifacts must be committed</h3><p>The active version passes TypeScript checks, but a clean clone lacks the Prisma migration and generated client. Adding them makes the result reproducible on another machine.</p></article>
+      <article class="risk major"><span class="status partial">next step</span><h3>Deletion needs a recovery option</h3><p>Appointments are deleted permanently. Soft-delete would allow recovery and leave a better change history.</p></article>
+      <article class="risk major"><span class="status partial">almost done</span><h3>Request protection should be centralized</h3><p>Main operations already verify request origin. Applying the same rule to logout would make protection consistent.</p></article>
+      <article class="risk major"><span class="status partial">next step</span><h3>Errors also need logging</h3><p>Users receive a clear failure message. The next step is recording the same error so the team can find the cause faster.</p></article>
+      <article class="risk"><span class="status partial">optimization</span><h3>The calendar query can be more precise</h3><p>A 100-record limit is progress. Server-side monthly filtering would keep the view correct as data volume grows.</p></article>
+      <article class="risk"><span class="status partial">minor cleanup</span><h3>Five lint warnings remain</h3><p>03 passes ESLint without errors. Five unused imports are an easy cleanup that does not change the main result.</p></article>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="section-head"><div class="section-no">05</div><div><h2>Which rules<br>changed the result?</h2><p class="sub">Code review did not remain a document full of comments. Each problem group became a small, targeted guardrail file that AI reads before writing code.</p></div></div>
+    <div class="grid">
+      <article class="card" data-n="01"><span class="status pass">security</span><h3><code>security.instructions.md</code></h3><p>Keeps passwords and secrets out of code; requires hashing, signed authentication, and request protection.</p><div class="evidence">Impact: env secrets · bcrypt · JWT · cookie protection · CSRF</div></article>
+      <article class="card" data-n="02"><span class="status pass">API</span><h3><code>api-patterns.instructions.md</code></h3><p>Defines validation order and a shared authentication check so every endpoint follows the same safe pattern.</p><div class="evidence">Impact: withAuth · validation · res.ok · clear errors · safer PATCH</div></article>
+      <article class="card" data-n="03"><span class="status pass">user experience</span><h3><code>frontend-patterns.instructions.md</code></h3><p>Requires clear error messages, consistent delete confirmation, and shared UI instead of copied markup.</p><div class="evidence">Impact: error messages · no confirm() · shared UI · useMemo · error boundary</div></article>
+      <article class="card" data-n="04"><span class="status pass">data</span><h3><code>database.instructions.md</code></h3><p>Keeps schema, migrations, and TypeScript types aligned while making queries fast and predictable.</p><div class="evidence">Impact: migrate + generate · indexes · limits · cascade · cancelledDates</div></article>
+      <article class="card" data-n="05"><span class="status pass">maintainability</span><h3><code>modularity.instructions.md</code></h3><p>Prevents duplicated logic. Shared dates, validation, types, and form fields have one source of truth.</p><div class="evidence">Impact: date-utils · constants · AppointmentItem · RecurringRuleFields</div></article>
+      <article class="card" data-n="GO"><span class="status partial">entry point</span><h3><code>AGENTS.md</code> + launch checklist</h3><p><code>AGENTS.md</code> tells AI to load all five guardrail files before coding. The checklist then verifies that the complete requested feature set is finished.</p><div class="evidence">19 checks: secrets · JWT · CSRF · validation · errors · indexes · migrations · shared code · CRUD</div></article>
+    </div>
+    <div class="definition"><div><strong>A guardrail protects against badly written code.</strong><span>It guides how AI implements each individual concern.</span></div><div><strong>A launch checklist protects against an incomplete feature set.</strong><span>It verifies that everything requested was actually delivered.</span></div></div>
+    <p class="callout"><b>The point:</b> Review found the mistake once. A guardrail prevents the same class of mistake from returning in every future task.</p>
+  </section>
+
+  <section><div class="verdict"><div><div class="eyebrow" style="border-color:#fff">Conclusion</div><h2>We did not change the AI.<br>We changed the environment.</h2></div><div class="quote">Without guardrails, AI delivered the requested functionality but repeated the same kinds of mistakes already found in review. With guardrails, it delivered the same functionality with much better security, validation, organization, and reliability. That is the difference a good process makes.</div></div></section>
+  <footer><span>AI IS NOT THE PROBLEM. YOUR PROCESS IS.</span><span>Audit artifact · 01-no-guardrails vs 03-with-guardrails</span></footer>
+</main>
+<script>
+  document.querySelectorAll('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-filter]').forEach(b=>b.classList.remove('active')); btn.classList.add('active');
+    const f=btn.dataset.filter; document.querySelectorAll('tbody tr').forEach(row=>row.hidden=!(f==='all'||row.dataset.state===f));
+  }));
+</script>
+</body>
+</html>
